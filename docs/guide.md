@@ -137,7 +137,11 @@ curl -s -X POST "$API_BASE/v1/conversations" \
 }
 ```
 
-Show `greeting.text` as the first assistant message. Store `conversation_id`.
+Show `greeting.text` as the first assistant message. Set `CONVERSATION_ID` to the `conversation_id` from your actual `201 Created` response before running the remaining commands:
+
+```bash
+export CONVERSATION_ID="<conversation_id returned by the create request>"
+```
 
 Errors: `400 unsupported_script_configuration`, `404 patient_not_found`, `500 prerequisite_data_unavailable | preparation_failed | llm_conversation_creation_failed` (nothing was created; safe to retry), `429 rate_limited`, `503 server_at_capacity | server_shutting_down | service_in_maintenance | rate_limit_unavailable` (nothing was created; see §6 for when to retry).
 
@@ -146,7 +150,7 @@ Errors: `400 unsupported_script_configuration`, `404 patient_not_found`, `500 pr
 One user turn in, one agent reply out. Send **only the new utterance** — the server holds the history.
 
 ```bash
-curl -s -X POST "$API_BASE/v1/conversations/5c1a0b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d/messages" \
+curl -s -X POST "$API_BASE/v1/conversations/${CONVERSATION_ID}/messages" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{ "text": "I have had a headache since this morning.",
         "idempotency_key": "8f14e45f-ce7e-4b0a-9c2a-1d2e3f4a5b6c" }'
@@ -178,7 +182,7 @@ Works at any time, including after the conversation has ended. Use it to rebuild
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
-  "$API_BASE/v1/conversations/5c1a0b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d"
+  "$API_BASE/v1/conversations/${CONVERSATION_ID}"
 ```
 
 `200 OK`
@@ -207,7 +211,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 ### 4.4 End the conversation
 
 ```bash
-curl -s -X POST "$API_BASE/v1/conversations/5c1a0b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d/end" \
+curl -s -X POST "$API_BASE/v1/conversations/${CONVERSATION_ID}/end" \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{ "reason": "logged_out" }'
 ```
@@ -231,7 +235,7 @@ Only for **ended** conversations; returns `409 conversation_not_ended` otherwise
 
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
-  "$API_BASE/v1/conversations/5c1a0b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d/transcript"
+  "$API_BASE/v1/conversations/${CONVERSATION_ID}/transcript"
 ```
 
 `200 OK`
