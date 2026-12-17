@@ -168,7 +168,9 @@ curl -s -X POST "$API_BASE/v1/conversations/5c1a0b2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d
 
 **Concurrency:** keep at most one in-flight send per conversation. A second concurrent send returns `409 message_processing_busy` with `Retry-After: 1` — wait for the first to finish, then retry with the same `idempotency_key`.
 
-**Retries:** always send an `idempotency_key` (a fresh UUID per user message). If you lose the response and retry with the same key and text, you get the **original reply and events back unchanged** — the turn is never re-run. Reusing a key with different text is rejected (`409 idempotency_key_reused`); a key whose original turn failed is rejected (`409 duplicate_message`) — mint a new key and resend.
+**If a conversation ends unexpectedly:** A send can return `409 conversation_not_active` even if you never received an `end_call` event. For example, a change to the agent's workflow can prevent a saved conversation from resuming. Stop sending to that conversation. You can still retrieve its history (§4.3). If the patient wants to continue, start a new conversation (§4.1).
+
+**Retries:** always send an `idempotency_key` (a fresh UUID per user message). If you retry a completed turn with the same key and text while the conversation is still active, you get the **original reply and events back unchanged**. If you lose the final response, retrieve it from history (§4.3). Reusing a key with different text is rejected (`409 idempotency_key_reused`); a key whose original turn failed is rejected (`409 duplicate_message`) — mint a new key and resend.
 
 Errors: `422` (missing or blank `text`), `404 conversation_not_found`, `409 conversation_not_active | message_processing_busy | duplicate_message | idempotency_key_reused`, `500 message_processing_failed` (check history before resending), `429 rate_limited` (retry with the same `idempotency_key`), `503 conversation_runtime_unavailable | server_shutting_down | server_at_capacity | service_in_maintenance | rate_limit_unavailable` (see §6 for when to retry).
 
@@ -304,6 +306,7 @@ When a `409` or `503` carries a `Retry-After` header (seconds), wait at least th
 - [ ] Mint a token in Safety Portal; `GET /v1/whoami` returns your `partner_name` and both scopes.
 - [ ] Create a conversation for a loaded test patient; display `greeting.text`.
 - [ ] Send messages with a fresh `idempotency_key` each; render `text`; handle `events`.
+- [ ] On `409 conversation_not_active`, stop retrying and offer to start a new conversation.
 - [ ] Enforce one in-flight send per conversation; retry `409 message_processing_busy` after its `Retry-After`.
 - [ ] Honor `Retry-After` on `429` and `503`; back off much longer on `503 service_in_maintenance`.
 - [ ] Handle `escalation` (incl. rule 3), `transfer_to_human`, `end_call` per §5.
